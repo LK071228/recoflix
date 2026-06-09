@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Recoflix · 智能影库 | 直达Netflix</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #141414;
+            font-family: 'Netflix Sans', 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
+            color: #fff;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #222;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #e50914;
+            border-radius: 10px;
+        }
+
+        /* 导航栏 */
+        .nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 4%;
+            transition: all 0.3s ease;
+            background: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%);
+            backdrop-filter: blur(0px);
+        }
+        .nav.scrolled {
+            background: #0a0a0a;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 2px 15px rgba(0,0,0,0.5);
+        }
+        .nav-left {
+            display: flex;
+            align-items: baseline;
+            gap: 2rem;
+        }
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #E50914, #ff5c5c);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 5px rgba(229,9,20,0.3);
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .logo:hover {
+            transform: scale(1.02);
+        }
+        .nav-links {
+            display: flex;
+            gap: 1.5rem;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+        .nav-links span {
+            cursor: pointer;
+            transition: color 0.2s, transform 0.1s;
+            opacity: 0.85;
+        }
+        .nav-links span:hover {
+            opacity: 1;
+            color: #e50914;
+            transform: translateY(-1px);
+        }
+        #chinaBtn {
+            color: #E50914;
+            font-weight: bold;
+            position: relative;
+        }
+        #chinaBtn::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 0%;
+            height: 2px;
+            background: #e50914;
+            transition: width 0.25s;
+        }
+        #chinaBtn:hover::after {
+            width: 100%;
+        }
+        .search-box {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 4px;
+            padding: 4px 12px;
+            transition: all 0.2s;
+        }
+        .search-box:focus-within {
+            border-color: #e50914;
+            background: #0a0a0a;
+            box-shadow: 0 0 5px rgba(229,9,20,0.4);
+        }
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 0.9rem;
+            padding: 8px 4px;
+            width: 220px;
+            outline: none;
+        }
+        .search-box input::placeholder {
+            color: #ccc;
+            font-weight: 300;
+        }
+
+        /* hero 区 全屏氛围 */
+        .hero {
+            position: relative;
+            height: 85vh;
+            min-height: 560px;
+            background: radial-gradient(circle at 30% 10%, #0a0f1e, #000000);
+            display: flex;
+            align-items: center;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" opacity="0.15"><path fill="none" stroke="%23e50914" stroke-width="1.5" d="M0 400 L1200 400 M600 0 L600 800 M200 0 L200 800 M1000 0 L1000 800" stroke-dasharray="4 6"/><circle cx="300" cy="200" r="1.5" fill="%23e50914"/><circle cx="850" cy="550" r="2" fill="%23e50914"/></svg>') repeat;
+            pointer-events: none;
+        }
+        .hero-content {
+            max-width: 650px;
+            margin-left: 6%;
+            z-index: 2;
+            animation: fadeUp 0.9s ease-out;
+        }
+        .netflix-badge {
+            display: inline-block;
+            background: #E50914;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            border-radius: 2px;
+            margin-bottom: 1rem;
+            box-shadow: 0 0 8px rgba(229,9,20,0.5);
+        }
+        .hero-title {
+            font-size: 3.2rem;
+            font-weight: 800;
+            text-shadow: 0 4px 12px black;
+            margin-bottom: 0.8rem;
+        }
+        .hero-description {
+            font-size: 1.1rem;
+            line-height: 1.4;
+            color: #ddd;
+            margin-bottom: 1.8rem;
+            max-width: 550px;
+        }
+        .btn-play {
+            background: #E50914;
+            border: none;
+            color: white;
+            padding: 10px 32px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-play:hover {
+            background: #ff0f1f;
+            transform: scale(1.02);
+            box-shadow: 0 4px 14px rgba(229,9,20,0.4);
+        }
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            padding: 0 4% 3rem;
+        }
+        .row {
+            margin-bottom: 2rem;
+        }
+        .row-header {
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            letter-spacing: -0.3px;
+            border-left: 5px solid #E50914;
+            padding-left: 15px;
+            transition: all 0.2s;
+        }
+        .posters-container {
+            display: flex;
+            gap: 1.2rem;
+            overflow-x: auto;
+            overflow-y: visible;
+            padding-bottom: 20px;
+            scrollbar-width: thin;
+            cursor: grab;
+        }
+        .posters-container:active {
+            cursor: grabbing;
+        }
+        .poster-card {
+            flex: 0 0 auto;
+            transition: transform 0.25s ease, box-shadow 0.2s;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+            cursor: pointer;
+            will-change: transform;
+        }
+        .poster-card:hover {
+            transform: scale(1.05) translateY(-8px);
+            filter: brightness(1.05);
+            z-index: 10;
+        }
+        .poster-inner {
+            width: 200px;
+            height: 300px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 18px 14px;
+            background-size: cover;
+            background-position: center;
+            transition: all 0.2s;
+            border-radius: 6px;
+        }
+        .movie-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.8);
+            letter-spacing: 0.3px;
+        }
+        .movie-meta {
+            font-size: 0.7rem;
+            color: #ffb3b3;
+            margin-top: 6px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .badge-link {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            font-size: 11px;
+            background: rgba(0,0,0,0.6);
+            padding: 3px 8px;
+            border-radius: 20px;
+            backdrop-filter: blur(4px);
+            color: rgba(255,255,255,0.7);
+            pointer-events: none;
+        }
+        /* 无结果样式 */
+        .no-results {
+            width: 100%;
+            text-align: center;
+            padding: 3rem;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            font-size: 1.1rem;
+            color: #aaa;
+        }
+        footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.75rem;
+            color: #6c6c6c;
+            margin-top: 2rem;
+        }
+        @media (max-width: 700px) {
+            .hero-title { font-size: 2.2rem; }
+            .hero-description { font-size: 0.9rem; }
+            .nav-left { gap: 1rem; }
+            .logo { font-size: 1.4rem; }
+            .search-box input { width: 140px; }
+            .poster-inner { width: 160px; height: 240px; }
+            .poster-card:hover { transform: scale(1.03); }
+        }
+        @media (max-width: 480px) {
+            .nav { flex-wrap: wrap; gap: 8px; background: #0a0a0a; }
+            .search-box { order: 3; width: 100%; margin-top: 6px; }
+            .search-box input { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="nav" id="navBar">
+    <div class="nav-left">
+        <h1 class="logo" id="logoHome">RECOFLIX</h1>
+        <div class="nav-links">
+            <span id="homeNavBtn">首页</span>
+            <span id="chinaBtn">中国专区 🔥</span>
+        </div>
+    </div>
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="搜片名、地区或类型... 直达Netflix">
+    </div>
+</nav>
+
+<header class="hero" id="heroSection">
+    <div class="hero-content">
+        <div class="netflix-badge">N 独家巨献</div>
+        <h1 class="hero-title">三体 <span style="font-size: 1.8rem;">(3 Body Problem)</span></h1>
+        <p class="hero-description">刘慈欣巅峰科幻改编 · 智子展开，文明碰撞。点击下方按钮，立即前往Netflix开启星际远征。</p>
+        <div class="hero-buttons">
+            <button class="btn-play" id="heroPlayBtn">▶ 立即观看 · 三体</button>
+        </div>
+    </div>
+</header>
+
+<main class="main-content">
+    <section class="row">
+        <h2 class="row-header" id="rowTitle">📺 Netflix 热门精选</h2>
+        <div class="posters-container" id="movieGrid"></div>
+    </section>
+</main>
+<footer>
+    Recoflix © 2025 · 智能直达Netflix正版页 · 点击任意卡片即刻开启影音世界
+</footer>
+
+<script>
+    // ---------- 增强版数据库：真实链接 + 详细信息 (保持原有链接有效性并拓展) ----------
+    const database = [
+        // 中国/华语高光 (Netflix 官方链接/搜索直达)
+        { t: "三体", r: "中国", g: "科幻 / 悬疑", c: "linear-gradient(145deg, #0b2b2f, #010101)", url: "https://www.netflix.com/title/81024874", bgHint: "sci-fi" },
+        { t: "流浪地球", r: "中国", g: "科幻 / 灾难", c: "linear-gradient(145deg, #b63a2a, #1a1a2e)", url: "https://www.netflix.com/title/81067760" },
+        { t: "狂飙", r: "中国", g: "犯罪 / 剧情", c: "linear-gradient(145deg, #1a2a3a, #0a0f1c)", url: "https://www.netflix.com/search?q=%E7%8B%82%E9%A3%99" },
+        { t: "且试天下", r: "中国", g: "古装 / 武侠", c: "linear-gradient(135deg, #c9a03d, #2c1b0a)", url: "https://www.netflix.com/title/81585465" },
+        { t: "漫长的季节", r: "中国", g: "悬疑 / 家庭", c: "linear-gradient(145deg, #1e4b3e, #0b1f1a)", url: "https://www.netflix.com/search?q=%E6%BC%AB%E9%95%BF%E7%9A%84%E5%AD%A3%E8%8A%82" },
+        { t: "开端", r: "中国", g: "悬疑 / 时间循环", c: "linear-gradient(145deg, #293241, #0f121f)", url: "https://www.netflix.com/search?q=%E5%BC%80%E7%AB%AF" },
+        { t: "苍兰诀", r: "中国", g: "古装 / 仙侠", c: "linear-gradient(145deg, #b86b77, #311d25)", url: "https://www.netflix.com/title/81657146" },
+        
+        // 全球现象级作品
+        { t: "怪奇物语", r: "美国", g: "科幻 / 惊悚", c: "linear-gradient(145deg, #bc0a1e, #010101)", url: "https://www.netflix.com/title/80057281" },
+        { t: "黑暗 (Dark)", r: "德国", g: "烧脑悬疑", c: "linear-gradient(145deg, #14222b, #03070a)", url: "https://www.netflix.com/title/80100172" },
+        { t: "鱿鱼游戏", r: "韩国", g: "惊悚 / 生存", c: "linear-gradient(145deg, #c32a4b, #1c0f12)", url: "https://www.netflix.com/title/81026036" },
+        { t: "纸钞屋", r: "西班牙", g: "犯罪 / 动作", c: "linear-gradient(145deg, #b94b1f, #2d1306)", url: "https://www.netflix.com/title/80192098" },
+        { t: "后翼弃兵", r: "美国", g: "剧情 / 棋局", c: "linear-gradient(145deg, #2c698d, #0c1e2b)", url: "https://www.netflix.com/title/80234304" },
+        { t: "星期三", r: "美国", g: "奇幻 / 喜剧", c: "linear-gradient(145deg, #111, #2a2336)", url: "https://www.netflix.com/title/81231974" },
+        { t: "赛博朋克：边缘行者", r: "日本", g: "科幻 / 动画", c: "linear-gradient(145deg, #ff0055, #11002b)", url: "https://www.netflix.com/title/81054845" },
+        { t: "王冠", r: "英国", g: "历史 / 传记", c: "linear-gradient(145deg, #113a5e, #07121c)", url: "https://www.netflix.com/title/80025678" }
+    ];
+
+    // DOM 元素
+    const movieGrid = document.getElementById('movieGrid');
+    const searchInput = document.getElementById('searchInput');
+    const rowTitle = document.getElementById('rowTitle');
+    const chinaBtn = document.getElementById('chinaBtn');
+    const homeNavBtn = document.getElementById('homeNavBtn');
+    const logoHome = document.getElementById('logoHome');
+    const heroPlayBtn = document.getElementById('heroPlayBtn');
+    const navBar = document.getElementById('navBar');
+
+    // 高性能渲染卡片 (带无障碍点击)
+    function renderMovies(moviesArray) {
+        movieGrid.innerHTML = '';
+        if (!moviesArray.length) {
+            const emptyDiv = document.createElement('div');
+            emptyDiv.className = 'no-results';
+            emptyDiv.innerText = '✨ 暂无匹配影片，试试“中国”、“科幻”或“美国” ✨';
+            movieGrid.appendChild(emptyDiv);
+            return;
+        }
+        // 使用文档片段优化性能
+        const fragment = document.createDocumentFragment();
+        moviesArray.forEach(movie => {
+            const card = document.createElement('div');
+            card.className = 'poster-card';
+            // 添加 aria 标签提升无障碍
+            card.setAttribute('aria-label', `观看影片 ${movie.t}, ${movie.r} ${movie.g}`);
+            // 动态内联样式背景，优雅显示
+            const innerDiv = document.createElement('div');
+            innerDiv.className = 'poster-inner';
+            innerDiv.style.background = movie.c;
+            // 增加噪点精致感
+            innerDiv.style.backgroundBlend = "overlay";
+            innerDiv.style.boxShadow = "inset 0 0 0 1px rgba(255,255,255,0.1)";
+            
+            innerDiv.innerHTML = `
+                <div style="position:relative; z-index:2;">
+                    <div class="movie-title">${escapeHtml(movie.t)}</div>
+                    <div class="movie-meta">${escapeHtml(movie.r)} · ${escapeHtml(movie.g)}</div>
+                </div>
+                <div class="badge-link">🎬 直达 ↗</div>
+            `;
+            card.appendChild(innerDiv);
+            // 绑定跳转事件
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (movie.url) {
+                    window.open(movie.url, '_blank', 'noopener,noreferrer');
+                } else {
+                    // 降级搜索 (基本不会发生)
+                    window.open(`https://www.netflix.com/search?q=${encodeURIComponent(movie.t)}`, '_blank');
+                }
+            });
+            fragment.appendChild(card);
+        });
+        movieGrid.appendChild(fragment);
+    }
+
+    // 简单防XSS
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // 搜索逻辑 + 保留原始数据完整性
+    let currentFilter = '';
+    function filterAndRender() {
+        const query = currentFilter.trim().toLowerCase();
+        if (!query) {
+            rowTitle.innerText = "📺 Netflix 热门推荐 · 全球片库";
+            renderMovies(database);
+            return;
+        }
+        const filtered = database.filter(movie => 
+            movie.t.toLowerCase().includes(query) || 
+            movie.r.toLowerCase().includes(query) || 
+            movie.g.toLowerCase().includes(query)
+        );
+        rowTitle.innerText = `🔍 找到 ${filtered.length} 部与“${query}”相关的影片`;
+        renderMovies(filtered);
+    }
+
+    // 监听搜索框输入
+    searchInput.addEventListener('input', (e) => {
+        currentFilter = e.target.value;
+        filterAndRender();
+    });
+
+    // 中国专区按钮：精准筛选华语/中国地区，并动态展示
+    chinaBtn.addEventListener('click', () => {
+        currentFilter = "中国";
+        searchInput.value = currentFilter;
+        filterAndRender();
+        // 稍微平滑滚动到影片列表
+        document.querySelector('.main-content').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // 首页 / 重置按钮
+    const resetToHome = () => {
+        currentFilter = '';
+        searchInput.value = '';
+        filterAndRender();
+        rowTitle.innerText = "📺 Netflix 热门推荐 · 全球片库";
+        // 平滑滚动至顶部内容区
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    homeNavBtn.addEventListener('click', resetToHome);
+    logoHome.addEventListener('click', resetToHome);
+
+    // Hero 按钮快速跳转三体 (沿用原始链接，增强体验)
+    heroPlayBtn.addEventListener('click', () => {
+        const threeBody = database.find(item => item.t === "三体");
+        if (threeBody && threeBody.url) {
+            window.open(threeBody.url, '_blank');
+        } else {
+            window.open('https://www.netflix.com/title/81024874', '_blank');
+        }
+    });
+
+    // 增加横向滑动优化: 鼠标拖拽 (提升滚动体验)
+    const slider = document.querySelector('.posters-container');
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+    if (slider) {
+        slider.addEventListener('mousedown', (e) => {
+            isDown = true;
+            slider.style.cursor = 'grabbing';
+            startX = e.pageX - slider.offsetLeft;
+            scrollLeft = slider.scrollLeft;
+        });
+        slider.addEventListener('mouseleave', () => {
+            isDown = false;
+            slider.style.cursor = 'grab';
+        });
+        slider.addEventListener('mouseup', () => {
+            isDown = false;
+            slider.style.cursor = 'grab';
+        });
+        slider.addEventListener('mousemove', (e) => {
+            if (!isDown) return;
+            e.preventDefault();
+            const x = e.pageX - slider.offsetLeft;
+            const walk = (x - startX) * 1.2;
+            slider.scrollLeft = scrollLeft - walk;
+        });
+        slider.style.cursor = 'grab';
+    }
+
+    // 导航滚动效果优化 (带防抖)
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 50) {
+            navBar.classList.add('scrolled');
+        } else {
+            navBar.classList.remove('scrolled');
+        }
+        // 可选：hero视差微效
+        const hero = document.querySelector('.hero');
+        if (hero && window.scrollY < 500) {
+            hero.style.backgroundPosition = `center ${window.scrollY * 0.2}px`;
+        }
+    });
+
+    // 修复hero背景移效
+    const heroSection = document.querySelector('.hero');
+    if(heroSection) {
+        heroSection.style.background = "radial-gradient(circle at 30% 10%, #0a0f1e, #000000)";
+    }
+
+    // 增强: 键盘支持 (回车搜索)
+    searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            filterAndRender();
+        }
+    });
+
+    // 初始渲染
+    renderMovies(database);
+    rowTitle.innerText = "📺 Netflix 热门推荐 · 全球片库";
+
+    // 补充一个彩蛋：如果url有跳转track (保持原有netflix体验)
+    // 增加所有外部链接都是blank安全打开
+
+    // 平滑加载完成显示
+    window.addEventListener('load', () => {
+        document.body.style.opacity = '1';
+        // 如果url参数搜索？可忽略
+    });
+    document.body.style.opacity = '1';
+    
+    // 修复导航栏初始无背景滚动判断
+    if(window.scrollY > 50) navBar.classList.add('scrolled');
+    
+    // 动态加载提示友好
+    console.log("Recoflix 智能影库已就绪 | 点击任何影片卡片直达Netflix正版页");
+</script>
+</body>
+</html>
